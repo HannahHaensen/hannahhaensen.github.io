@@ -1,9 +1,37 @@
+/* ---------- Base ---------- */
+:root {
+    --accent: #198754;
+    --accent-dark: #1f6b3b;
+    --accent-tint: #f2f9f4;
+    --border: #e9ecef;
+    --text: #111;
+    --muted: #6c757d;
+    --radius: 12px;
+    --shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    --shadow-hover: 0 10px 24px rgba(0, 0, 0, 0.09);
+}
+
 body {
     line-height: 1.7;
+    color: var(--text);
 }
 
 section {
     margin-top: 4rem;
+}
+
+h2 {
+    font-size: 1.6rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+}
+
+a {
+    color: var(--accent-dark);
+}
+
+a:hover {
+    color: var(--accent);
 }
 
 .name {
@@ -21,8 +49,9 @@ section {
 
 .profile-img {
     max-width: 220px;
+    width: 100%;
     border-radius: 50%;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
 }
 
 footer {
@@ -30,10 +59,104 @@ footer {
     font-size: 0.9rem;
 }
 
-/* Paper section */
+/* ---------- Highlights & news ---------- */
+.mini-card {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    flex: 1 1 0;
+    padding: 0.6rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--text);
+    text-decoration: none;
+    transition: border-color 0.15s ease;
+}
 
+.mini-card:hover,
+.mini-card:focus-visible {
+    border-color: #adb5bd;
+    color: var(--text);
+}
+
+.mini-card img {
+    flex: 0 0 auto;
+    width: 130px;
+    aspect-ratio: 16 / 10;
+    object-fit: contain;
+    border-radius: 6px;
+    background: #f8f9fa;
+}
+
+.mini-card-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.mini-card-title {
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.mini-card-meta {
+    font-size: 0.8rem;
+    line-height: 1.35;
+    color: var(--muted);
+}
+
+@media (max-width: 575.98px) {
+    .mini-card img {
+        width: 96px;
+    }
+}
+
+.news {
+    display: grid;
+    grid-template-columns: 5.5rem 1fr;
+    column-gap: 1rem;
+    margin: 0;
+}
+
+.news dt {
+    font-weight: 400;
+    font-size: 0.9rem;
+    color: var(--muted);
+    padding: 0.4rem 0;
+    font-variant-numeric: tabular-nums;
+}
+
+.news dd {
+    margin: 0;
+    padding: 0.4rem 0;
+}
+
+.news-older {
+    margin-top: 0.5rem;
+}
+
+.news-older summary {
+    cursor: pointer;
+    color: var(--accent-dark);
+    font-size: 0.9rem;
+    padding: 0.4rem 0;
+}
+
+.research-intro {
+    color: #555;
+}
+
+/* ---------- Filters ---------- */
+.filter-btn.active {
+    background-color: #212529;
+    color: #fff;
+}
+
+/* ---------- Paper list: one paper per row ---------- */
 .paper-row {
-    align-items: stretch;
+    --bs-gutter-y: 1rem;
 }
 
 .paper-col {
@@ -41,172 +164,483 @@ footer {
 }
 
 .paper-card {
-    display: flex;
-    flex-direction: column;
+    position: relative;
     width: 100%;
+    padding: 1rem;
     background: #fff;
-    border: 1px solid #e9ecef;
-    padding: 10px;
-    border-radius: 18px;
-    overflow: hidden;
-    box-shadow: 0 6px 18px rgba(0,0,0,0.06);
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    transition: box-shadow 0.2s ease;
 }
 
 .paper-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 12px 28px rgba(0,0,0,0.10);
+    box-shadow: var(--shadow-hover);
 }
 
 .paper-img {
-    width: 100%;
-    object-fit: cover;
     display: block;
+    width: 100%;
+    height: auto;
+    max-height: 170px;
+    object-fit: contain;
+    border-radius: 8px;
+    background: #f8f9fa;
 }
 
 .paper-card-body {
     display: flex;
     flex-direction: column;
-    flex: 1;
-    padding: 1rem;
-}
-
-.paper-card.highlight {
-    border: 1px solid #198754; /* Bootstrap success green */
-    box-shadow: 0 6px 20px rgba(25, 135, 84, 0.15);
-    position: relative;
-    overflow: hidden;
-}
-
-/* top accent bar */
-.paper-card.highlight::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 4px;
-    background: #198754;
-}
-
-/* optional: slightly stronger title */
-.paper-card.highlight .papertitle {
-    font-weight: 700;
 }
 
 .papertitle {
-    display: block;
     font-size: 1rem;
     font-weight: 700;
-    line-height: 1.45;
-    margin-bottom: 0.75rem;
-    color: #111;
+    line-height: 1.4;
+    margin-bottom: 0.35rem;
+    color: var(--text);
 }
 
 .paper-authors {
-    font-size: 0.93rem;
-    line-height: 1.55;
+    font-size: 0.9rem;
+    line-height: 1.5;
     color: #555;
-    margin-bottom: 0.75rem;
+    margin-bottom: 0.25rem;
+}
+
+.paper-authors .coauthors {
+    font-weight: 400;
+}
+
+.paper-authors .author-me {
+    font-weight: 700;
+    color: var(--text);
 }
 
 .paper-venue {
-    font-size: 0.92rem;
+    font-size: 0.88rem;
+    font-style: italic;
     line-height: 1.5;
-    color: #6c757d;
-    margin-bottom: 1rem;
+    color: var(--muted);
+    margin-bottom: 0.6rem;
 }
 
 .paper-actions {
-    margin-top: auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
 }
 
 .paper-actions .btn {
-    border-radius: 10px;
-    padding: 0.5rem 0.75rem;
-    font-size: 0.9rem;
+    border-radius: 8px;
+    padding: 0.2rem 0.7rem;
+    font-size: 0.82rem;
 }
 
 .paper-collapse {
-    margin-top: 1rem;
+    margin-top: 0.75rem;
 }
 
 .paper-collapse .card {
-    border: 1px solid #e9ecef;
-    border-radius: 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
     background: #f8f9fa;
     box-shadow: none;
 }
 
 .paper-collapse .card-body {
-    padding: 0.9rem 1rem;
+    padding: 0.8rem 1rem;
 }
 
 .paper-collapse p {
     margin-bottom: 0;
-    font-size: 0.92rem;
-    line-height: 1.65;
+    font-size: 0.9rem;
+    line-height: 1.6;
     color: #333;
 }
 
-/* Optional: highlighted badge refinement */
+/* Representative papers: subtle tint plus an accent bar on the left */
+.paper-card.highlight {
+    background: var(--accent-tint);
+    border-color: #b7dfc2;
+    border-left: 4px solid var(--accent);
+}
+
 .badge.bg-success {
     background-color: #dff3e4 !important;
-    color: #1f6b3b !important;
+    color: var(--accent-dark) !important;
     border: 1px solid #b7dfc2;
 }
 
-/* Responsive tweaks */
-@media (max-width: 991.98px) {
-    .paper-card-body {
-        padding: 0.9rem;
+/* ---------- Awards (still a grid of image cards) ---------- */
+#Awards .paper-img {
+    max-height: 220px;
+}
+
+#Awards .papertitle {
+    margin-top: 0.75rem;
+}
+
+@media (max-width: 767.98px) {
+    .paper-img {
+        max-height: 200px;
+    }
+}
+
+/* ---------- Consistency fixes ---------- */
+.nav-link {
+    color: var(--accent-dark);
+    font-weight: 500;
+}
+
+.nav-link:hover,
+.nav-link:focus {
+    color: var(--accent);
+}
+
+/* included year files wrap themselves in .container: avoid double indent */
+#Research .container {
+    max-width: none;
+    padding-left: 0;
+    padding-right: 0;
+}
+
+/* same heading style for Preprints and every year */
+#Research section h2,
+#Research section h4 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin: 0;
+}
+
+/* one paper per row: no horizontal gutter needed (prevents overflow on phones) */
+#Research .paper-row {
+    --bs-gutter-x: 0;
+}
+
+#clearFilters {
+    color: var(--accent-dark);
+}
+
+/* News box: same height as the highlights next to it, scrolls if longer */
+.news-box {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.5rem 1rem;
+    background: #fff;
+}
+
+@media (min-width: 992px) {
+    .news-col {
+        display: flex;
+        flex-direction: column;
     }
 
-    .papertitle {
-        font-size: 0.98rem;
+    .news-box {
+        flex: 1 1 0;
+        min-height: 0;
+        contain: size;      /* height comes from the highlights column */
+        overflow-y: auto;
     }
+}
+
+/* Awards: four equal cards in one row */
+.award-col {
+    display: flex;
+}
+
+.award-col .paper-img {
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    max-height: none;
+}
+
+/* Selected highlights use the same green accent as highlighted papers */
+.mini-card {
+    background: var(--accent-tint);
+    border-color: #b7dfc2;
+    border-left: 4px solid var(--accent);
+}
+
+.mini-card:hover,
+.mini-card:focus-visible {
+    border-color: var(--accent);
+}
+
+/* slightly tighter news rows so seven entries fit next to the highlights */
+.news dt,
+.news dd {
+    padding: 0.3rem 0;
+}
+
+/* Paper search */
+.paper-search .form-control {
+    border-radius: 8px;
+    border-color: #ced4da;
+}
+
+.paper-search .form-control:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 0.2rem rgba(25, 135, 84, 0.15);
+}
+
+.paper-count {
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+
+/* Teaching: one row per course, years as chips */
+.course-list {
+    list-style: none;
+    padding: 0.25rem 1rem;
+    margin: 0;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #fff;
+}
+
+.course {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+    padding: 0.8rem 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.course:last-child {
+    border-bottom: 0;
+}
+
+.course-title {
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.course-meta {
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+
+.course-years {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.year-chip {
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+    padding: 0.15rem 0.6rem;
+    border-radius: 999px;
+    background: var(--accent-tint);
+    border: 1px solid #b7dfc2;
+    color: var(--accent-dark);
+    white-space: nowrap;
+}
+
+/* Teaching & Funding: two columns of small boxes (one column on phones) */
+.course-list {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+    padding: 0;
+    border: 0;
+    background: none;
+}
+
+@media (min-width: 768px) {
+    .course-list {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+.course,
+.course:last-child {
+    padding: 0.8rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #fff;
+}
+
+/* in the grid, years always sit below the title for a consistent look */
+.course-list .course {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 0.5rem;
+}
+
+/* ---------- Compact paper list ---------- */
+#Research section {
+    margin-top: 1.5rem;
+    margin-bottom: 0 !important;
+}
+
+#Research section hr {
+    margin: 0.5rem 0;
+}
+
+#Research .paper-row {
+    --bs-gutter-y: 0.6rem;
+    margin-top: 0.25rem;
+}
+
+#Research .paper-card {
+    padding: 0.7rem 0.9rem;
+}
+
+#Research .paper-card .row {
+    --bs-gutter-x: 1rem;
+}
+
+#Research .paper-img {
+    max-height: 110px;
+}
+
+#Research .papertitle {
+    font-size: 0.95rem;
+    margin-bottom: 0.15rem;
+}
+
+#Research .paper-authors {
+    font-size: 0.85rem;
+    margin-bottom: 0.1rem;
+}
+
+#Research .paper-venue {
+    font-size: 0.83rem;
+    margin-bottom: 0.4rem;
+}
+
+#Research .paper-actions .btn {
+    padding: 0.1rem 0.6rem;
+    font-size: 0.78rem;
+}
+
+@media (max-width: 767.98px) {
+    #Research .paper-img {
+        max-height: 90px;
+    }
+}
+
+/* Papers: two per row on desktop, one per row on phones/tablets */
+#Research .paper-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+    margin: 0.25rem 0 0;
+}
+
+#Research .paper-row > .paper-col {
+    width: auto;
+    max-width: none;
+    padding: 0;
+    margin: 0;
+}
+
+@media (min-width: 992px) {
+    #Research .paper-row {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+/* keep seven news items + "Older news" inside the box */
+.news dd {
+    font-size: 0.95rem;
+    line-height: 1.55;
+}
+
+.news-older {
+    margin-top: 0.15rem;
+}
+
+/* Reviewer: two boxed lists, same look as Teaching/Funding */
+.review-heading {
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-size: 0.78rem;
+    margin-bottom: 0.5rem;
+}
+
+.review-list {
+    list-style: none;
+    margin: 0;
+    padding: 0.1rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #fff;
+}
+
+.review-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35rem 1rem;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.review-item:last-child {
+    border-bottom: 0;
+}
+
+.review-item .course-title {
+    font-size: 0.95rem;
+}
+
+.review-item .course-meta {
+    font-size: 0.82rem;
+}
+
+.review-item {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+}
+
+/* ---------- Sticky navigation ---------- */
+.site-header {
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+    padding: 0.4rem 0;
+    background: rgba(255, 255, 255, 0.92);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+}
+
+/* anchors (#News, #2026, ...) land below the sticky bar instead of under it */
+html {
+    scroll-padding-top: 4.5rem;
 }
 
 @media (max-width: 575.98px) {
-    .paper-actions .btn {
-        font-size: 0.88rem;
-        padding: 0.5rem 0.65rem;
+    html {
+        scroll-padding-top: 6.5rem;   /* nav wraps to two lines on phones */
+    }
+
+    .site-header .nav-link {
+        padding: 0.3rem 0.5rem;
     }
 }
 
-.paper-card.highlight {
-    background: #198754;
-    color: white;
-    border: 1px solid #198754;
-    box-shadow: 0 6px 20px rgba(25, 135, 84, 0.18);
-    position: relative;
-    overflow: hidden;
+/* keep the space above the name that the header used to provide */
+main > section#About {
+    margin-top: 3rem;
 }
 
-.paper-card.highlight::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 4px;
+.course-title a {
+    color: inherit;
+    text-decoration-color: #b7dfc2;
+    text-underline-offset: 3px;
 }
 
-.paper-card.highlight .papertitle,
-.paper-card.highlight .paper-authors,
-.paper-card.highlight .paper-venue,
-.paper-card.highlight .paper-collapse p {
-    color: white;
+.course-title a:hover {
+    color: var(--accent-dark);
 }
-
-.paper-card.highlight .paper-collapse .card {
-    background: rgba(255, 255, 255, 0.12);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-}
-
-.paper-card.highlight .btn.btn-dark {
-    background: white;
-    color: #198754;
-    border-color: white;
-}
-
