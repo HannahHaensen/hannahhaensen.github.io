@@ -9,79 +9,145 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
     <meta name="description"
-          content="Hannah Schieber is a PhD student at TUM and FAU researching neural 3D content creation, computer vision, and extended reality.">
+          content="Hannah Schieber is a Researcher at TUM. She works on novel view synthesis, 3D reconstruction, robotics, and synthetic data generation. Her research usually connects interdisciplinary topics.">
 
-    <meta property="og:title" content="Hannah Schieber, PhD Student">
+    <meta property="og:title" content="Hannah Schieber, Researcher">
     <meta property="og:description"
-          content="Personal webpage of Hannah Schieber, PhD student in computer vision and extended reality.">
+          content="Personal webpage of Hannah Schieber, Researcher in computer vision and extended reality.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://hannahhaensen.github.io/">
+    <meta property="og:image" content="https://hannahhaensen.github.io/assets/img/hannah2.png">
 
-    <link rel="shortcut icon" href="images/favicon/favicon.ico" type="image/x-icon">
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           rel="stylesheet"
           crossorigin="anonymous">
-<link rel="stylesheet" href="stylesheet.css">
-    <style>
-        body {
-            line-height: 1.7;
-        }
-
-        section {
-            margin-top: 4rem;
-        }
-
-        .name {
-            font-size: 2.4rem;
-            font-weight: 700;
-            text-align: center;
-        }
-
-        .subtitle {
-            text-align: center;
-            font-size: 1.1rem;
-            color: #555;
-            margin-bottom: 2rem;
-        }
-
-        .profile-img {
-            max-width: 220px;
-            border-radius: 50%;
-            box-shadow: 0 8px 24px rgba(0,0,0,0.15);
-        }
-
-        footer {
-            color: #666;
-            font-size: 0.9rem;
-        }
-    </style>
-
+<link rel="stylesheet" href="stylesheet.css?v=22">
     <script>
         async function includeHTML() {
             const elements = document.querySelectorAll('[data-include]');
             for (const el of elements) {
                 const file = el.getAttribute('data-include');
                 try {
-                    const response = await fetch(file);
+                    const response = await fetch(file, { cache: 'no-cache' });
                     el.innerHTML = response.ok ? await response.text() : 'Page not found.';
                 } catch {
                     el.innerHTML = 'Error loading content.';
                 }
             }
+            initPaperFilters();
+
+            // the included paper lists change the page height, so jump to a #anchor only now
+            if (location.hash) {
+                const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+                if (target) target.scrollIntoView();
+            }
         }
+
+        function initPaperFilters() {
+            const buttons = document.querySelectorAll('#paperFilters .filter-btn');
+            const clearBtn = document.getElementById('clearFilters');
+            if (!buttons.length || !clearBtn) return;
+
+            const active = { authorship: new Set(), venue: new Set() };
+            const searchInput = document.getElementById('paperSearch');
+            const countEl = document.getElementById('paperCount');
+            const normalize = t => (t || '').toLowerCase().replace(/\s+/g, ' ');
+
+            // index title + venue once (the paper files are already loaded at this point)
+            document.querySelectorAll('#Research .paper-col').forEach(col => {
+                const title = col.querySelector('.papertitle');
+                const venue = col.querySelector('.paper-venue');
+                col.dataset.search = normalize((title ? title.textContent : '') + ' ' + (venue ? venue.textContent : ''));
+            });
+
+            function applyFilters() {
+                const cols = document.querySelectorAll('#Research .paper-col');
+                const terms = normalize(searchInput ? searchInput.value : '').trim().split(' ').filter(Boolean);
+                let shown = 0;
+                cols.forEach(col => {
+                    const authorship = col.dataset.authorship || '';
+                    const venues = (col.dataset.venue || '').split(' ').filter(Boolean);
+                    const authorshipMatch = active.authorship.size === 0 || active.authorship.has(authorship);
+                    const venueMatch = active.venue.size === 0 || venues.some(v => active.venue.has(v));
+                    const searchMatch = terms.every(t => col.dataset.search.includes(t));
+                    const visible = authorshipMatch && venueMatch && searchMatch;
+                    col.style.display = visible ? '' : 'none';
+                    if (visible) shown++;
+                });
+
+                const filtering = terms.length || active.authorship.size || active.venue.size;
+                if (countEl) {
+                    countEl.textContent = !filtering ? ''
+                        : shown === 0 ? 'No papers match.'
+                        : `${shown} of ${cols.length} papers`;
+                }
+
+                document.querySelectorAll('#Research .paper-row').forEach(row => {
+                    const hasVisible = Array.from(row.children).some(c => c.style.display !== 'none');
+                    const section = row.closest('section');
+                    if (section) section.style.display = hasVisible ? '' : 'none';
+                });
+            }
+
+            buttons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const group = btn.dataset.filterGroup;
+                    const value = btn.dataset.filterValue;
+                    if (active[group].has(value)) {
+                        active[group].delete(value);
+                        btn.classList.remove('btn-dark', 'active');
+                        btn.classList.add('btn-outline-dark');
+                        btn.setAttribute('aria-pressed', 'false');
+                    } else {
+                        active[group].add(value);
+                        btn.classList.add('btn-dark', 'active');
+                        btn.classList.remove('btn-outline-dark');
+                        btn.setAttribute('aria-pressed', 'true');
+                    }
+                    applyFilters();
+                });
+            });
+
+            if (searchInput) searchInput.addEventListener('input', applyFilters);
+
+            // allow links like index.html?q=gaussian#Research
+            const q = new URLSearchParams(location.search).get('q');
+            if (q && searchInput) {
+                searchInput.value = q;
+                applyFilters();
+            }
+
+            clearBtn.addEventListener('click', () => {
+                if (searchInput) searchInput.value = '';
+                // drop a ?q= search from the address bar so a reload stays cleared
+                if (location.search) history.replaceState(null, '', location.pathname + location.hash);
+                active.authorship.clear();
+                active.venue.clear();
+                buttons.forEach(btn => {
+                    btn.classList.remove('btn-dark', 'active');
+                    btn.classList.add('btn-outline-dark');
+                    btn.setAttribute('aria-pressed', 'false');
+                });
+                applyFilters();
+            });
+        }
+
         document.addEventListener('DOMContentLoaded', includeHTML);
     </script>
 </head>
 
 <body>
 
-<header class="pt-5">
+<header class="site-header">
     <nav class="container">
-        <ul class="nav justify-content-center gap-3">
+        <ul class="nav justify-content-center flex-wrap gap-1 gap-md-3">
             <li class="nav-item"><a class="nav-link" href="#About">About</a></li>
-            <li class="nav-item"><a class="nav-link" href="#Research">Research</a></li>
             <li class="nav-item"><a class="nav-link" href="#News">News</a></li>
+            <li class="nav-item"><a class="nav-link" href="#Research">Research</a></li>
             <li class="nav-item"><a class="nav-link" href="#Teaching">Teaching</a></li>
             <li class="nav-item"><a class="nav-link" href="#Funding">Funding</a></li>
+            <li class="nav-item"><a class="nav-link" href="#Reviewer">Reviewer</a></li>
             <li class="nav-item"><a class="nav-link" href="#Awards">Awards</a></li>
         </ul>
     </nav>
@@ -95,8 +161,8 @@
             <div class="col-12">
             <h1 class="name">Hannah Schieber</h1>
                 <p class="subtitle">
-                    PhD Student in Computer Vision & Extended Reality<br>
-                    Technical University of Munich (TUM) · Friedrich-Alexander Universität Erlangen-Nürnberg (FAU)
+                    Researcher in Computer Vision, Robotics & Extended Reality<br>
+                    Technical University of Munich (TUM) · Friedrich-Alexander Universität Erlangen-Nürnberg (FAU) · University of Otago
                 </p>
                 <p class="mt-4 text-center">
                     <strong>Contact</strong><br>
@@ -118,9 +184,9 @@
 
                 <h5>Affiliation</h5>
                 <p>
-                    I am a PhD student under the supervision of
-                    <a href="https://hex-lab.io">Prof. Daniel Roth</a> at <a href="https://hex-lab.io">HEX Lab</a>
-                    at TUM / FAU.
+                    I am a Researcher at the Technical University of Munich at <a href="https://hex-lab.io">HEX Lab</a> led by
+                    <a href="https://hex-lab.io">Prof. Daniel Roth</a>.
+                    Most recently, I defended my dissertation at TUM.
                 </p>
 
                 <h5>Visiting Research</h5>
@@ -130,6 +196,10 @@
                     <a href="https://hannahhaensen.github.io/SCGS/">semantic Gaussian Splatting</a>
                     under the supervision of <a href="https://szollmann.github.io">Prof. Stefanie Zollmann</a>.
                 </p>
+                <p>
+                    I visited Stanford University for a research collaboration funded by Bacatec in September 2026.
+                    Together with my colleagues we stayed at the Stanford Wu Tsai Institute, IMMERS Lab.
+                </p>
 
                 <h5>Education</h5>
 
@@ -137,71 +207,133 @@
                         <li>2015 - 2019, B.Sc. at HS Aalen (Computer Science).</li>
                         <li>2019 - 2021, M.Sc. at TH Ingolstadt (Computer Science) and @AUDI AG. <br> <em>Parts of my master’s thesis were published at
                             <a href="https://hannahhaensen.github.io/pyfu/">IEEE IV 2022</a></em></li>
-                        <li>2021 - 2025, PhD FAU Erlangen-Nürnberg /TU München. <br> <em>Working on immersive 3D/4D visualizations pushing the boundaries in novel view synthesis. Publications can be found below or on <a href="https://scholar.google.com/citations?user=1tKoj0EAAAAJ"> Google Scholar</a></em></li>
+                        <li>2021 - 2026, PhD FAU Erlangen-Nürnberg / TU München.<br>Dissertation: <em>“Reconstructing and Manipulating Real-World Scenes with Radiance Field Representations”</em><br>Successfully defended on December 11, 2026.</li>
                     </ul>
             </div>
             <div class="col-lg-4 text-center">
                 <img
                     src="assets/img/hannah2.png"
                     alt="Portrait of Hannah Schieber"
-                    loading="lazy"
                     class="profile-img">
             </div>
         </div>
+
     </section>
 
-    <!-- NEWS -->
+    <!-- HIGHLIGHTS & NEWS -->
     <section id="News">
-        <div class="row">
-            <div class="col-6">
-                <h2>News & Highlights</h2>
-        <ul>
-            <li>[01/2026] Two papers accepted at IEEE VR (co-author)</li>
-            <li>[01/2025] Two papers accepted at IEEE VR (first author and co-author)</li>
-            <li>[01/2025] IEEE RA-L paper to be presented at ICRA 2025</li>
-            <li>[04/2024] CVPR 2024 Highlight paper (shared first author)</li>
-        </ul>
+        <div class="row g-5">
+            <div class="col-12 col-lg-6 d-flex flex-column" id="Highlights">
+                <h2>Selected highlights</h2>
+                <div class="d-flex flex-column gap-2 flex-grow-1">
+                        <a class="mini-card" href="https://hannahhaensen.github.io/splatxtract/">
+                            <img src="assets/img/2026/splatxtract.png" alt="SplatXtRact pipeline overview" loading="lazy">
+                            <span class="mini-card-text">
+                                <span class="mini-card-title">SplatXtRact: Tractable Gaussian Splatting via Open-World ROI Extraction</span>
+                                <span class="mini-card-meta">IEEE RA-L 2026 · First author</span>
+                            </span>
+                        </a>
+                        <a class="mini-card" href="https://hannahhaensen.github.io/SCGS/">
+                            <img src="assets/img/2025/SCGS.png" alt="Outdoor scenes reconstructed with semantics-controlled Gaussian Splatting" loading="lazy">
+                            <span class="mini-card-text">
+                                <span class="mini-card-title">Semantics-Controlled Gaussian Splatting for Outdoor Scenes in VR</span>
+                                <span class="mini-card-meta">IEEE VR 2025 · First author</span>
+                            </span>
+                        </a>
+                        <a class="mini-card" href="https://hannahhaensen.github.io/DynaMoN/">
+                            <img src="assets/img/2024/dynamon.png" alt="DynaMoN camera localization in a dynamic scene" loading="lazy">
+                            <span class="mini-card-text">
+                                <span class="mini-card-title">DynaMoN: Motion-Aware Camera Localization for Dynamic NeRFs</span>
+                                <span class="mini-card-meta">IEEE RA-L · ICRA 2025 · Shared first author</span>
+                            </span>
+                        </a>
+                        <a class="mini-card" href="https://sites.google.com/view/housecat6d">
+                            <img src="assets/img/2024/h6d.png" alt="Examples from the HouseCat6D dataset" loading="lazy">
+                            <span class="mini-card-text">
+                                <span class="mini-card-title">HouseCat6D: A Large-Scale Multi-Modal 6D Object Pose Dataset</span>
+                                <span class="mini-card-meta">CVPR 2024 · Highlight · Shared first author</span>
+                            </span>
+                        </a>
+                </div>
             </div>
-            <div class="col-6">
-                <h2>Research</h2>
-        <p>Representative papers are <span class="badge bg-success">highlighted</span>.</p>
 
-        <div class="mb-3">
-            <span class="badge bg-secondary">Preprints</span>
-            <span class="badge bg-secondary text-light" >
-                  <a href="#2026" class="text-light text-decoration-none d-inline-block">
-                    2026
-                  </a>
-            </span>
-             <span class="badge bg-secondary text-light" >
-                  <a href="#2025" class="text-light text-decoration-none d-inline-block">
-                    2025
-                  </a>
-            </span>
-            <span class="badge bg-secondary text-light" >
-                  <a href="#2024" class="text-light text-decoration-none d-inline-block">
-                    2024
-                  </a>
-            </span>
-            <span class="badge bg-secondary text-light" >
-                  <a href="#2023" class="text-light text-decoration-none d-inline-block">
-                    2023
-                  </a>
-            </span>
-            <span class="badge bg-secondary text-light" >
-                  <a href="#2022" class="text-light text-decoration-none d-inline-block">
-                    2022
-                  </a>
-            </span>
-        </div>
+            <div class="col-12 col-lg-6 news-col">
+                <h2>News</h2>
+                <div class="news-box">
+                <dl class="news">
+                    <dt>Dec 2026</dt>
+                    <dd>🎓 Successfully defended my dissertation<br><em>“Reconstructing and Manipulating Real-World Scenes with Radiance Field Representations”</em></dd>
+                    <dt>Oct 2026</dt>
+                    <dd>🏆 Honorable Mention for Best Short Poster at IEEE ISMAR 🏆</dd>
+                    <dt>Sep 2026</dt>
+                    <dd>✔︎ Co-authored paper published in Springer Virtual Reality (<a href="https://link.springer.com/article/10.1007/s10055-026-01491-3">paper</a>)</dd>
+                    <dt>Sep 2026</dt>
+                    <dd>✈️ Research visit at the Stanford Wu Tsai Institute</dd>
+                    <dt>Aug 2026</dt>
+                    <dd>✔︎ Co-authored paper early-accepted at MICCAI (<a href="https://arxiv.org/pdf/2606.04992">arXiv</a>)</dd>
+                    <dt>Jun 2026</dt>
+                    <dd>✔︎ First-author paper accepted at IEEE RA-L</dd>
+                    <dt>May 2026</dt>
+                    <dd>✈️ Attending the ICVSS summer school</dd>
+                </dl>
+                <details class="news-older">
+                    <summary>Older news</summary>
+                    <dl class="news">
+                        <dt>May 2026</dt>
+                        <dd>✔︎ Workshop paper (shared first author) accepted at the IEEE ICRA <a href="https://www.dynsyslab.org/icra2026-workshop-on-semantics-for-reliable-robot-autonomy/">SRRA workshop</a></dd>
+                        <dt>Jan 2025</dt>
+                        <dd>✔︎ Two papers accepted at IEEE VR (first author and co-author)</dd>
+                        <dt>Jan 2025</dt>
+                        <dd>✈️ IEEE RA-L paper to be presented at ICRA 2025</dd>
+                        <dt>Apr 2024</dt>
+                        <dd>🏆 CVPR 2024 Highlight paper (shared first author)</dd>
+                    </dl>
+                </details>
+                </div>
             </div>
         </div>
-
     </section>
 
     <!-- RESEARCH -->
     <section id="Research">
-
+        <h2>Research</h2>
+        <p class="research-intro">
+            Representative papers are <span class="badge bg-success">highlighted</span>.
+            Jump to:
+            <a href="#Preprints">Preprints</a> ·
+            <a href="#2026">2026</a> ·
+            <a href="#2025">2025</a> ·
+            <a href="#2024">2024</a> ·
+            <a href="#2023">2023</a> ·
+            <a href="#2022">2022</a>
+        </p>
+        <div class="row g-3 mb-4" id="paperFilters">
+            <div class="col-12 col-lg-5 order-lg-2 paper-search">
+                <label for="paperSearch" class="visually-hidden">Search papers by title or venue</label>
+                <input type="search" id="paperSearch" class="form-control"
+                       placeholder="Search by title or venue (e.g. Gaussian, ISMAR)"
+                       autocomplete="off">
+                <div class="d-flex justify-content-end align-items-center gap-2 mt-1">
+                    <span class="paper-count" id="paperCount" aria-live="polite"></span>
+                    <button type="button" class="btn btn-link btn-sm px-0" id="clearFilters">Clear filters &amp; search</button>
+                </div>
+            </div>
+            <div class="col-12 col-lg-7 order-lg-1">
+                <div class="mb-2">
+                    <strong>Authorship:</strong>
+                    <button type="button" class="btn btn-outline-dark btn-sm filter-btn" aria-pressed="false" data-filter-group="authorship" data-filter-value="first">First author</button>
+                    <button type="button" class="btn btn-outline-dark btn-sm filter-btn" aria-pressed="false" data-filter-group="authorship" data-filter-value="co">Co-author</button>
+                </div>
+                <div class="mb-2">
+                    <strong>Venue type:</strong>
+                    <button type="button" class="btn btn-outline-dark btn-sm filter-btn" aria-pressed="false" data-filter-group="venue" data-filter-value="journal">Journal</button>
+                    <button type="button" class="btn btn-outline-dark btn-sm filter-btn" aria-pressed="false" data-filter-group="venue" data-filter-value="conference">Conference</button>
+                    <button type="button" class="btn btn-outline-dark btn-sm filter-btn" aria-pressed="false" data-filter-group="venue" data-filter-value="workshop">Workshop</button>
+                    <button type="button" class="btn btn-outline-dark btn-sm filter-btn" aria-pressed="false" data-filter-group="venue" data-filter-value="extended-abstract">Extended abstract</button>
+                    <button type="button" class="btn btn-outline-dark btn-sm filter-btn" aria-pressed="false" data-filter-group="venue" data-filter-value="preprint">Preprint</button>
+                </div>
+            </div>
+        </div>
 
         <div data-include="preprints.html"></div>
         <div data-include="2026.html"></div>
@@ -214,59 +346,290 @@
     <!-- TEACHING -->
     <section id="Teaching">
         <h2>Teaching</h2>
-        <div class="row g-4">
-            <div class="col-lg-6">
-                <h5>Seminars</h5>
-                <ul>
-                    <li>[2024–2025] Computer Vision in the Operating Room @ TUM</li>
-                    <li>[2024] Praktikum in 3D Computer Vision @ CAMP TUM</li>
-                    <li>[2023–2024] Advanced Topics in 3D Computer Vision @ CAMP TUM</li>
-                    <li>[2022–2024] Modern Computer Vision Methods @ CAMP TUM</li>
-                </ul>
-            </div>
-            <div class="col-lg-6">
-                <h5>Supervision</h5>
-                <ul>
-                    <li>Since 2024: Bachelor & Master theses @ TUM</li>
-                    <li>2022–2023: Bachelor & Master theses @ FAU</li>
-                </ul>
-            </div>
-        </div>
+        <ul class="course-list">
+            <li class="course">
+                <div>
+                    <div class="course-title">Computer Aided Interventions and Therapy</div>
+                    <div class="course-meta">Group supervision · TUM</div>
+                </div>
+                <div class="course-years"><span class="year-chip">2026–2027</span></div>
+            </li>
+            <li class="course">
+                <div>
+                    <div class="course-title">Computer Vision in the Operating Room</div>
+                    <div class="course-meta">Seminar · TUM</div>
+                </div>
+                <div class="course-years"><span class="year-chip">2024–now</span></div>
+            </li>
+            <li class="course">
+                <div>
+                    <div class="course-title">Advanced Topics in 3D Computer Vision</div>
+                    <div class="course-meta">Seminar · CAMP, TUM</div>
+                </div>
+                <div class="course-years"><span class="year-chip">2023–2025</span></div>
+            </li>
+            <li class="course">
+                <div>
+                    <div class="course-title"><a href="https://www.cs.cit.tum.de/en/camp/teaching/previous-courses/praktikum-on-3d-computer-vision-ws-2024-25/">Praktikum in 3D Computer Vision</a></div>
+                    <div class="course-meta">Praktikum · CAMP, TUM</div>
+                </div>
+                <div class="course-years"><span class="year-chip">WS 2024/25</span></div>
+            </li>
+            <li class="course">
+                <div>
+                    <div class="course-title">Modern Computer Vision Methods</div>
+                    <div class="course-meta">Seminar · CAMP, TUM</div>
+                </div>
+                <div class="course-years"><span class="year-chip">2022–2024</span></div>
+            </li>
+        </ul>
     </section>
 
     <!-- FUNDING -->
     <section id="Funding">
         <h2>Funding</h2>
-        <ul>
-            <li>[07/2024–01/2025] d.hip stipend</li>
-            <li>[02/2024–06/2024] DAAD stipend (New Zealand)</li>
-            <li>[09/2021–01/2024] d.hip stipend</li>
+        <ul class="course-list">
+            <li class="course">
+                <div>
+                    <div class="course-title">d.hip stipend</div>
+                    <div class="course-meta">PhD stipend</div>
+                </div>
+                <div class="course-years"><span class="year-chip">09/2021–01/2024</span><span class="year-chip">07/2024–01/2025</span></div>
+            </li>
+            <li class="course">
+                <div>
+                    <div class="course-title">DAAD stipend</div>
+                    <div class="course-meta">Research stay in New Zealand</div>
+                </div>
+                <div class="course-years"><span class="year-chip">02/2024–06/2024</span></div>
+            </li>
         </ul>
     </section>
 
+        <!-- REVIEWER -->
+    <section id="Reviewer">
+        <h2>Reviewer</h2>
+        <p class="research-intro">I have reviewed for the following conferences, workshops and journals.</p>
+        <div class="row g-4">
+            <div class="col-12 col-lg-6">
+                <h3 class="h6 review-heading">Conferences &amp; workshops</h3>
+                <ul class="review-list">
+                    <li class="review-item">
+                        <div>
+                            <div class="course-title">IEEE VR</div>
+                            <div class="course-meta">IEEE Conference on Virtual Reality and 3D User Interfaces</div>
+                        </div>
+                        <div class="course-years"><span class="year-chip">2022</span><span class="year-chip">2024–2027</span></div>
+                    </li>
+                    <li class="review-item">
+                        <div>
+                            <div class="course-title">IEEE ISMAR</div>
+                            <div class="course-meta">IEEE International Symposium on Mixed and Augmented Reality</div>
+                        </div>
+                        <div class="course-years"><span class="year-chip">2022–2026</span></div>
+                    </li>
+                    <li class="review-item">
+                        <div>
+                            <div class="course-title">IEEE ICRA</div>
+                            <div class="course-meta">IEEE International Conference on Robotics and Automation</div>
+                        </div>
+                        <div class="course-years"><span class="year-chip">2025–2027</span></div>
+                    </li>
+                    <li class="review-item">
+                        <div>
+                            <div class="course-title">IEEE/RSJ IROS</div>
+                            <div class="course-meta">IEEE/RSJ International Conference on Intelligent Robots and Systems</div>
+                        </div>
+                        <div class="course-years"><span class="year-chip">2024–2026</span></div>
+                    </li>
+                    <li class="review-item">
+                        <div>
+                            <div class="course-title">ACM VRST</div>
+                            <div class="course-meta">ACM Symposium on Virtual Reality Software and Technology</div>
+                        </div>
+                        <div class="course-years"><span class="year-chip">2024–2025</span></div>
+                    </li>
+                    <li class="review-item">
+                        <div>
+                            <div class="course-title">BMVC</div>
+                            <div class="course-meta">British Machine Vision Conference</div>
+                        </div>
+                        <div class="course-years"><span class="year-chip">2024–2025</span></div>
+                    </li>
+                    <li class="review-item">
+                        <div>
+                            <div class="course-title">IEEE AIxVR</div>
+                            <div class="course-meta">IEEE International Conference on AI and Extended &amp; Virtual Reality</div>
+                        </div>
+                        <div class="course-years"><span class="year-chip">2025–2026</span></div>
+                    </li>
+                    <li class="review-item">
+                        <div>
+                            <div class="course-title">ICCV Women in CV</div>
+                            <div class="course-meta">Workshop at the IEEE/CVF International Conference on Computer Vision</div>
+                        </div>
+                        <div class="course-years"><span class="year-chip">2023</span></div>
+                    </li>
+                </ul>
+            </div>
+            <div class="col-12 col-lg-6">
+                <h3 class="h6 review-heading">Journals</h3>
+                <ul class="review-list">
+                    <li class="review-item">
+                        <div>
+                            <div class="course-title">IEEE TPAMI</div>
+                            <div class="course-meta">IEEE Transactions on Pattern Analysis and Machine Intelligence</div>
+                        </div>
+                    </li>
+                    <li class="review-item">
+                        <div>
+                            <div class="course-title">IEEE TVCG</div>
+                            <div class="course-meta">IEEE Transactions on Visualization and Computer Graphics</div>
+                        </div>
+                    </li>
+                    <li class="review-item">
+                        <div>
+                            <div class="course-title">IEEE RA-L</div>
+                            <div class="course-meta">IEEE Robotics and Automation Letters</div>
+                        </div>
+                    </li>
+                    <li class="review-item">
+                        <div>
+                            <div class="course-title">IEEE T-RO</div>
+                            <div class="course-meta">IEEE Transactions on Robotics</div>
+                        </div>
+                    </li>
+                    <li class="review-item">
+                        <div>
+                            <div class="course-title">IEEE JBHI</div>
+                            <div class="course-meta">IEEE Journal of Biomedical and Health Informatics</div>
+                        </div>
+                    </li>
+                    <li class="review-item">
+                        <div>
+                            <div class="course-title">IJCARS</div>
+                            <div class="course-meta">Springer International Journal of Computer Assisted Radiology and Surgery</div>
+                        </div>
+                    </li>
+                    <li class="review-item">
+                        <div>
+                            <div class="course-title">Virtual Reality</div>
+                            <div class="course-meta">Springer Nature</div>
+                        </div>
+                    </li>
+                    <li class="review-item">
+                        <div>
+                            <div class="course-title">The Visual Computer</div>
+                            <div class="course-meta">Springer Nature</div>
+                        </div>
+                    </li>
+                    <li class="review-item">
+                        <div>
+                            <div class="course-title">Computers &amp; Graphics</div>
+                            <div class="course-meta">Elsevier</div>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </section>
 
 
     <!-- AWARDS -->
     <section id="Awards">
         <h2>Awards & Drawings</h2>
+
         <div class="row g-4">
-            <div class="col-lg-4">
-                <h5>Best Paper Honorable Mention</h5>
-                <img src="assets/img/vrst.jpg" class="img-fluid">
+            <div class="col-lg-3 col-md-6 col-12 award-col">
+                <article class="paper-card">
+                    <div class="row">
+                        <div class="col-12">
+                    <img class="paper-img" width="100%"
+                         src="assets/img/vrst.png"
+                         alt="ACM VRST 2024 Best Paper Honorable Mention award certificate">
+                        </div>
+                        <div class="col-12">
+
+                            <div class="paper-card-body">
+                                <div class="papertitle">
+                                   🏆 Best Paper Honorable Mention
+                                </div>
+                                <div class="paper-venue">ACM VRST 2024</div>
+                            </div>
+                        </div>
+                    </div>
+
+                </article>
             </div>
-            <div class="col-lg-4">
-                <h5 class="mt-3">Best Project MARSS 2021</h5>
-                <img src="assets/img/marss.png" class="img-fluid">
+            <div class="col-lg-3 col-md-6 col-12 award-col">
+                <article class="paper-card">
+                    <div class="row">
+                        <div class="col-12">
+                    <img class="paper-img" width="100%"
+                         src="assets/img/marss.png"
+                         alt="Medical Augmented Reality Summer School 2021 Best Project Award">
+                        </div>
+                        <div class="col-12">
+
+                            <div class="paper-card-body">
+                                <div class="papertitle">
+                                    🏆 Best Project Award - Education Track
+                                </div>
+                                <div class="paper-venue">Medical Augmented Reality Summer School 2021</div>
+                            </div>
+                        </div>
+                    </div>
+
+                </article>
             </div>
-            <div class="col-lg-4">
-                <h5>Journal Cover Illustration</h5>
-                <img src="assets/img/jn.2025.133.issue-2.cover.jpg" class="img-fluid w-50">
-                <p>
-                    <a href="https://journals.physiology.org/doi/full/10.1152/jn.00389.2024">
+            <div class="col-lg-3 col-md-6 col-12 award-col">
+                <article class="paper-card">
+                    <div class="row">
+                        <div class="col-12">
+                    <img class="paper-img" width="100%"
+                     src="assets/img/2026/honorable_mention.png"
+                         alt="IEEE ISMAR 2026 Honorable Mention Best Short Poster award certificate">
+                        </div>
+                        <div class="col-12">
+
+                            <div class="paper-card-body">
+                                <div class="papertitle">
+                                    🏆Honorable Mention Best Short Poster
+                                </div>
+                                <div class="paper-venue">IEEE ISMAR 2026</div>
+                            </div>
+                        </div>
+                    </div>
+
+                </article>
+            </div>
+
+            <div class="col-lg-3 col-md-6 col-12 award-col">
+                <article class="paper-card">
+                    <div class="row">
+                        <div class="col-12">
+                    <img class="paper-img" width="100%"
+                     src="assets/img/jn_cover.png"
+                         alt="Cover illustration for the Journal of Neurophysiology">
+                        </div>
+                        <div class="col-12">
+
+                            <div class="paper-card-body">
+                                <div class="papertitle">
+                                    Journal Cover Illustration
+                                </div>
+                                <div class="paper-venue">
+                                     <a href="https://journals.physiology.org/doi/full/10.1152/jn.00389.2024">
                         Journal reference
                     </a>
-                </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </article>
             </div>
+
         </div>
     </section>
 
